@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse - Network Map</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Map Animations */
+        @keyframes pulse-connection {
+            0% { stroke-dashoffset: 20; opacity: 0.4; }
+            100% { stroke-dashoffset: 0; opacity: 1; }
+        }
+        
+        .connection-line {
+            stroke-dasharray: 5;
+            animation: pulse-connection 1s linear infinite;
+        }
+
+        .node-pulse {
+            animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes ping {
+            75%, 100% { transform: scale(2); opacity: 0; }
+        }
+        
+        /* Node Transition */
+        .node-ring { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+
+    <aside class="hidden lg:flex flex-col w-72 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-full p-6 z-20 transition-colors duration-300">
+        <div class="flex items-center gap-3 mb-10">
+            <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-200">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">NetPulse</h1>
+        </div>
+
+        <nav class="space-y-2">
+            <a href="index.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                Dashboard
+            </a>
+            <a href="devices.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                Devices
+            </a>
+            <a href="#" class="flex items-center gap-4 px-4 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold transition-all shadow-sm">
+                <i data-lucide="globe" class="w-5 h-5"></i>
+                Network Map
+            </a>
+            <a href="settings.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="settings-2" class="w-5 h-5"></i>
+                Settings
+            </a>
+        </nav>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full relative overflow-y-auto no-scrollbar">
+        
+        <header class="sticky top-0 z-50 bg-blue-600 dark:bg-blue-900 shadow-md transition-all duration-300">
+            <div class="flex justify-between items-center px-6 py-4 text-white">
+                <button class="lg:hidden p-2 -ml-2 hover:bg-white/10 rounded-full transition"><i data-lucide="menu" class="w-7 h-7"></i></button>
+                <h2 class="text-2xl font-bold text-white lg:ml-0 ml-2">Signal Map</h2>
+                <div class="flex items-center gap-3 ml-auto">
+                    <button onclick="fetchMap()" class="p-2 hover:bg-white/10 rounded-full transition relative">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="bg-blue-600 dark:bg-blue-900 pb-12 shadow-xl z-10 -mt-1 relative transition-colors duration-300">
+            <div class="px-6">
+                <div class="flex justify-between items-end text-blue-100 mt-2">
+                    <div>
+                        <p class="text-xs uppercase tracking-widest font-bold opacity-70 mb-1">Network Status</p>
+                        <h3 id="map-status-text" class="font-bold text-2xl text-white">System Nominal</h3>
+                    </div>
+                    <button onclick="optimizeNetwork()" id="optimize-btn" class="bg-white text-blue-600 text-xs font-bold px-4 py-2 rounded-xl shadow-lg flex items-center gap-2 hover:bg-blue-50 transition active:scale-95">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i> Optimize
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 lg:px-10 -mt-8 relative z-20 pb-24 flex-1 h-full flex flex-col">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex-1 relative overflow-hidden min-h-[500px]">
+                
+                <div class="absolute inset-0 opacity-5" style="background-image: radial-gradient(#3b82f6 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+                <div class="w-full h-full flex items-center justify-center relative p-10">
+                    
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
+                        <line x1="50%" y1="10%" x2="50%" y2="40%" stroke="#e5e7eb" stroke-width="2" class="dark:stroke-gray-600" />
+                        <line x1="50%" y1="10%" x2="50%" y2="40%" stroke="#3b82f6" stroke-width="2" class="connection-line" />
+
+                        <line x1="50%" y1="40%" x2="25%" y2="70%" stroke="#e5e7eb" stroke-width="2" class="dark:stroke-gray-600" />
+                        <line id="line-mesh1" x1="50%" y1="40%" x2="25%" y2="70%" stroke="#22c55e" stroke-width="2" class="connection-line" />
+
+                        <line x1="50%" y1="40%" x2="75%" y2="70%" stroke="#e5e7eb" stroke-width="2" class="dark:stroke-gray-600" />
+                        <line id="line-mesh2" x1="50%" y1="40%" x2="75%" y2="70%" stroke="#eab308" stroke-width="2" class="connection-line" style="animation-duration: 1.5s;" />
+                    </svg>
+
+                    <div class="absolute top-[10%] left-1/2 transform -translate-x-1/2 flex flex-col items-center z-10">
+                        <div class="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full border-4 border-white dark:border-gray-600 shadow-md flex items-center justify-center text-gray-500 dark:text-gray-300">
+                            <i data-lucide="globe" class="w-6 h-6"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-gray-400 mt-2 uppercase tracking-wide">Internet</span>
+                    </div>
+
+                    <div class="absolute top-[40%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 cursor-pointer group" onclick="showNodeDetails('router')">
+                        <div class="absolute w-full h-full bg-blue-500 rounded-full opacity-20 node-pulse"></div>
+                        
+                        <div class="w-20 h-20 bg-blue-600 rounded-full border-4 border-white dark:border-gray-600 shadow-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
+                            <i data-lucide="router" class="w-10 h-10"></i>
+                        </div>
+                        <div class="bg-white dark:bg-gray-700 px-3 py-1 rounded-full shadow-md mt-3 border border-gray-100 dark:border-gray-600 flex flex-col items-center">
+                            <span id="label-router" class="text-xs font-bold text-gray-800 dark:text-white">Main Gateway</span>
+                            <span id="count-router" class="text-[10px] text-blue-500 font-bold">...</span>
+                        </div>
+                    </div>
+
+                    <div class="absolute top-[70%] left-[25%] transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 cursor-pointer group" onclick="showNodeDetails('mesh1')">
+                        <div id="ring-mesh1" class="node-ring w-14 h-14 bg-white dark:bg-gray-700 rounded-full border-4 border-gray-200 shadow-lg flex items-center justify-center text-gray-400 group-hover:scale-110">
+                            <i data-lucide="wifi" class="w-6 h-6"></i>
+                        </div>
+                        <div class="mt-2 text-center">
+                            <span id="label-mesh1" class="text-xs font-bold text-gray-700 dark:text-gray-200 block">Node 1</span>
+                            <span id="count-mesh1" class="text-[10px] text-gray-400">...</span>
+                        </div>
+                    </div>
+
+                    <div class="absolute top-[70%] left-[75%] transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 cursor-pointer group" onclick="showNodeDetails('mesh2')">
+                        <div id="ring-mesh2" class="node-ring w-14 h-14 bg-white dark:bg-gray-700 rounded-full border-4 border-gray-200 shadow-lg flex items-center justify-center text-gray-400 group-hover:scale-110">
+                            <i data-lucide="wifi" class="w-6 h-6"></i>
+                        </div>
+                        <div class="mt-2 text-center">
+                            <span id="label-mesh2" class="text-xs font-bold text-gray-700 dark:text-gray-200 block">Node 2</span>
+                            <span id="count-mesh2" class="text-[10px] text-gray-400">...</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="node-details" class="absolute bottom-6 right-6 bg-white dark:bg-gray-900 p-5 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 w-64 transform translate-y-[150%] transition-transform duration-300 z-30">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-blue-500 tracking-wider">Node Details</span>
+                            <h4 id="detail-name" class="font-bold text-gray-800 dark:text-white text-lg">Node Name</h4>
+                            <p class="text-xs text-gray-500">Status: <span id="detail-status" class="font-bold">--</span></p>
+                        </div>
+                        <button onclick="hideDetails()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="mt-3 flex gap-4">
+                        <div class="bg-blue-50 dark:bg-blue-900/30 rounded-lg p-2 flex-1 text-center">
+                            <span id="detail-devices" class="block font-bold text-blue-600 dark:text-blue-400 text-lg">0</span>
+                            <span class="text-[10px] text-blue-400 dark:text-blue-300 uppercase font-bold">Devices</span>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 flex-1 text-center">
+                            <span class="block font-bold text-gray-600 dark:text-gray-300 text-lg">5GHz</span>
+                            <span class="text-[10px] text-gray-400 uppercase font-bold">Band</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center z-50 transition-colors duration-300">
+        <a href="index.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Home</span>
+        </a>
+        <a href="devices.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="smartphone" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Devices</span>
+        </a>
+        <a href="#" class="flex flex-col items-center gap-1.5 text-blue-600">
+            <i data-lucide="globe" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Map</span>
+        </a>
+        <a href="settings.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="settings-2" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Settings</span>
+        </a>
+    </nav>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        let mapData = {};
+
+        // 1. FETCH MAP DATA FROM SERVER
+        function fetchMap() {
+            fetch('/api/map')
+                .then(r => r.json())
+                .then(data => {
+                    mapData = data;
+                    
+                    // Update Router (Main)
+                    updateNodeVisuals('router', data.router);
+                    
+                    // Update Meshes
+                    updateNodeVisuals('mesh1', data.mesh1);
+                    updateNodeVisuals('mesh2', data.mesh2);
+                    
+                    // Global Status Update based on mesh health
+                    const allGood = data.mesh1.status !== 'Weak' && data.mesh2.status !== 'Weak';
+                    document.getElementById('map-status-text').innerText = allGood ? "All Systems Normal" : "Optimization Needed";
+                })
+                .catch(e => console.error("Map fetch error:", e));
+        }
+
+        // Helper to update specific node UI
+        function updateNodeVisuals(id, nodeData) {
+            // Update Text
+            const label = document.getElementById(`label-${id}`);
+            const count = document.getElementById(`count-${id}`);
+            if(label) label.innerText = nodeData.location || nodeData.name;
+            if(count) count.innerText = `${nodeData.devices} Devices`;
+
+            // Update Ring Color (Only for meshes, router is static blue)
+            if (id !== 'router') {
+                const ring = document.getElementById(`ring-${id}`);
+                const line = document.getElementById(`line-${id}`);
+                
+                // Reset classes
+                ring.className = "node-ring w-14 h-14 rounded-full border-4 shadow-lg flex items-center justify-center group-hover:scale-110";
+                
+                if (nodeData.status === 'Excellent' || nodeData.status === 'Good') {
+                    ring.classList.add('bg-white', 'dark:bg-gray-700', 'border-green-500', 'text-green-500');
+                    if(line) line.setAttribute('stroke', '#22c55e'); // Tailwind Green-500
+                } else if (nodeData.status === 'Fair') {
+                    ring.classList.add('bg-white', 'dark:bg-gray-700', 'border-yellow-400', 'text-yellow-500');
+                    if(line) line.setAttribute('stroke', '#eab308'); // Tailwind Yellow-500
+                } else {
+                    ring.classList.add('bg-white', 'dark:bg-gray-700', 'border-red-500', 'text-red-500');
+                    if(line) line.setAttribute('stroke', '#ef4444'); // Tailwind Red-500
+                }
+            }
+        }
+
+        // 2. SHOW DETAILS CARD
+        function showNodeDetails(nodeKey) {
+            if (!mapData[nodeKey]) return;
+            
+            const node = mapData[nodeKey];
+            const card = document.getElementById('node-details');
+            const nameEl = document.getElementById('detail-name');
+            const statusEl = document.getElementById('detail-status');
+            const devEl = document.getElementById('detail-devices');
+
+            nameEl.innerText = node.name;
+            statusEl.innerText = node.status;
+            devEl.innerText = node.devices;
+
+            // Colorize Status
+            statusEl.className = "font-bold";
+            if(node.status === 'Good' || node.status === 'Excellent') statusEl.classList.add('text-green-600');
+            else if(node.status === 'Fair') statusEl.classList.add('text-yellow-500');
+            else statusEl.classList.add('text-red-500');
+
+            // Show Card
+            card.classList.remove('translate-y-[150%]');
+        }
+
+        function hideDetails() {
+            document.getElementById('node-details').classList.add('translate-y-[150%]');
+        }
+
+        // 3. OPTIMIZE LOGIC
+        function optimizeNetwork() {
+            const btn = document.getElementById('optimize-btn');
+            const originalContent = btn.innerHTML;
+            
+            // Loading State
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Optimizing...`;
+            lucide.createIcons();
+            
+            fetch('/api/optimize', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    // Success State
+                    btn.classList.remove('bg-white', 'text-blue-600');
+                    btn.classList.add('bg-green-500', 'text-white');
+                    btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Done`;
+                    lucide.createIcons();
+                    
+                    // Refresh Map Data
+                    fetchMap();
+
+                    // Revert Button after 2s
+                    setTimeout(() => {
+                        btn.classList.remove('bg-green-500', 'text-white');
+                        btn.classList.add('bg-white', 'text-blue-600');
+                        btn.innerHTML = originalContent;
+                        lucide.createIcons();
+                    }, 2000);
+                });
+        }
+
+        // Initial Fetch
+        fetchMap();
+    </script>
+</body>
+</html>

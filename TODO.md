@@ -1,0 +1,9 @@
+- [x] Create main.py with Kivy app structure
+- [x] Implement mobile signal detection (Android/iOS)
+- [x] Integrate compass sensor using Plyer
+- [x] Design compass-style UI with signal feedback
+- [x] Create requirements.txt
+- [x] Create buildozer.spec for Android build
+- [x] Install dependencies
+- [x] Test on emulator/device (desktop test passed)
+- [ ] Build APK (android environment setup in progress)

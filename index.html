@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Very light blue-gray for main bg */
+        }
+
+        /* Gauge Animation (Reader) */
+        .gauge-progress {
+            transition: stroke-dashoffset 0.3s ease-out; 
+        }
+        
+        /* Pointer Animation (Seeker) */
+        #gauge-needle-group {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); /* Smoother, scanner-like movement */
+            transform-origin: 100px 100px;
+        }
+
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3b82f6;
+        }
+
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Network Selector Active State */
+        .network-btn.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+
+    <!-- DESKTOP SIDEBAR (Hidden on Mobile) -->
+    <aside class="hidden lg:flex flex-col w-72 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-full p-6 z-20 transition-colors duration-300">
+        <div class="flex items-center gap-3 mb-10">
+            <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-200">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">NetPulse</h1>
+        </div>
+
+        <nav class="space-y-2">
+            <a href="#" class="flex items-center gap-4 px-4 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold transition-all shadow-sm">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                Dashboard
+            </a>
+            <a href="devices.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                Devices
+            </a>
+            <a href="map.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="globe" class="w-5 h-5"></i>
+                Network Map
+            </a>
+            <a href="settings.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="settings-2" class="w-5 h-5"></i>
+                Settings
+            </a>
+        </nav>
+
+        <div class="mt-auto">
+            <div class="bg-gradient-to-br from-gray-900 to-gray-800 dark:from-gray-700 dark:to-gray-600 p-5 rounded-2xl text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <p class="text-xs font-bold text-gray-400 uppercase mb-1">Current Plan</p>
+                    <div class="flex justify-between items-end mb-3">
+                        <span class="text-xl font-bold">1 Gbps</span>
+                        <span class="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold">PRO</span>
+                    </div>
+                    <button class="w-full py-2 bg-blue-600 rounded-lg text-sm font-bold hover:bg-blue-500 transition">Upgrade</button>
+                </div>
+                <!-- Decor -->
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-white/5 rounded-full blur-xl"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col h-full relative overflow-y-auto no-scrollbar">
+        
+        <!-- STICKY HEADER (Separated) -->
+        <header class="sticky top-0 z-50 bg-blue-600 dark:bg-blue-900 shadow-md transition-all duration-300">
+            <div class="flex justify-between items-center px-6 py-4 text-white">
+                <!-- Left: Menu Button -->
+                <button class="lg:hidden p-2 -ml-2 hover:bg-white/10 rounded-full transition"><i data-lucide="menu" class="w-7 h-7"></i></button>
+                
+                <!-- Center: Dashboard Text hidden on mobile to make space for icons -->
+                
+                <!-- Right: Actions -->
+                <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+                     <!-- Desktop Title -->
+                    <h2 class="hidden lg:block text-2xl font-bold text-white mr-auto absolute left-6">Network Overview</h2>
+                    
+                    <!-- Language Selector -->
+                    <div class="relative group">
+                        <div class="flex items-center bg-blue-700/50 rounded-lg px-2 py-1 gap-2 cursor-pointer hover:bg-blue-700 transition">
+                            <i data-lucide="languages" class="w-4 h-4 text-white/80"></i>
+                            <select id="language-select" class="bg-transparent text-xs font-bold text-white appearance-none outline-none cursor-pointer pr-4">
+                                <option value="en" class="text-gray-800">English</option>
+                                <option value="pidgin" class="text-gray-800">Pidgin</option>
+                                <option value="hausa" class="text-gray-800">Hausa</option>
+                                <option value="yoruba" class="text-gray-800">Yoruba</option>
+                                <option value="igbo" class="text-gray-800">Igbo</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-3 h-3 absolute right-2 pointer-events-none text-white/80"></i>
+                        </div>
+                    </div>
+
+                    <!-- Notification Bell (Visible on mobile) -->
+                    <button class="p-2 hover:bg-white/10 rounded-full transition relative">
+                        <i data-lucide="bell" class="w-6 h-6"></i>
+                        <span class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 border-2 border-blue-600 rounded-full"></span>
+                    </button>
+                    
+                    <!-- Profile (Visible on mobile) -->
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/20 border-2 border-white/30 flex items-center justify-center overflow-hidden">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="User">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Voice Status Indicator & Message Display (UPDATED: Compact Alert Pill) -->
+            <div id="voice-indicator" class="hidden absolute top-16 left-1/2 transform -translate-x-1/2 flex-col items-center justify-center bg-gray-900/90 backdrop-blur-md text-white py-2 px-5 rounded-2xl shadow-2xl border border-white/10 z-50 min-w-[180px]">
+                <div class="flex items-center gap-2 mb-0.5">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    </span>
+                    <span class="text-[10px] tracking-widest uppercase font-bold text-gray-300">Voice Active</span>
+                </div>
+                <p id="guidance-message" class="text-xs font-semibold mt-0.5 text-center whitespace-nowrap transition-opacity opacity-0">Waiting...</p>
+            </div>
+        </header>
+
+        <!-- BLUE HERO SECTION (Contains Gauge & Selector) -->
+        <!-- REMOVED rounded-b border radius -->
+        <div class="bg-blue-600 dark:bg-blue-900 w-full relative pb-10 shadow-xl shadow-blue-200/50 z-10 -mt-1 pt-2 transition-colors duration-300">
+            
+            <!-- NETWORK SELECTION -->
+            <div class="px-6 mb-6">
+                <div class="flex items-center justify-start lg:justify-center gap-3 overflow-x-auto no-scrollbar pb-2">
+                    <button class="network-btn active px-4 py-1.5 rounded-full border border-white/20 text-xs text-white whitespace-nowrap hover:bg-white/10 transition" onclick="selectNetwork(this, 'MTN')">MTN</button>
+                    <button class="network-btn px-4 py-1.5 rounded-full border border-white/20 text-xs text-white whitespace-nowrap hover:bg-white/10 transition" onclick="selectNetwork(this, 'Glo')">Glo</button>
+                    <button class="network-btn px-4 py-1.5 rounded-full border border-white/20 text-xs text-white whitespace-nowrap hover:bg-white/10 transition" onclick="selectNetwork(this, 'Airtel')">Airtel</button>
+                    <button class="network-btn px-4 py-1.5 rounded-full border border-white/20 text-xs text-white whitespace-nowrap hover:bg-white/10 transition" onclick="selectNetwork(this, '9mobile')">9mobile</button>
+                    <button class="network-btn px-4 py-1.5 rounded-full border border-white/20 text-xs text-white whitespace-nowrap hover:bg-white/10 transition" onclick="selectNetwork(this, 'Wifi')">Wifi</button>
+                </div>
+            </div>
+
+            <!-- GAUGE & INFO AREA -->
+            <div class="flex flex-col items-center justify-center px-6">
+                
+                <!-- Top Info (Ping/Connection) -->
+                <div class="flex items-center gap-6 text-blue-100 text-sm font-medium mb-6 bg-blue-700/30 px-6 py-2 rounded-full backdrop-blur-sm border border-white/10">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="signal" class="w-4 h-4"></i>
+                        <span id="current-network">MTN 5G</span>
+                    </div>
+                    <div class="w-px h-4 bg-white/20"></div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                        <span id="ping-text">-- ms</span>
+                    </div>
+                </div>
+
+                <!-- THE DUAL GAUGE SYSTEM -->
+                <div class="relative w-72 h-72 flex items-center justify-center">
+                    
+                    <!-- SVG Gauge -->
+                    <svg class="w-full h-full" viewBox="0 0 200 200">
+                        <!-- Definitions for Gradients -->
+                        <defs>
+                            <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#93c5fd" /> <!-- Light Blue -->
+                                <stop offset="100%" style="stop-color:#ffffff" /> <!-- White -->
+                            </linearGradient>
+                            
+                            <!-- Shadow for the needle -->
+                            <filter id="needleShadow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.3"/>
+                            </filter>
+                        </defs>
+
+                        <!-- LAYER 1: OUTER TRACK (The Location Seeker) -->
+                        <!-- A subtle ring where the pointer scans -->
+                        <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+                        
+                        <!-- LAYER 2: INNER GAUGE (The Power Reader) -->
+                        <!-- Background Track (Dashed) -->
+                        <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
+                        
+                        <!-- Progress Arc (Fills up with Power) -->
+                        <!-- Circumference of r=70 is ~440. -->
+                        <circle id="gauge-arc" class="gauge-progress" cx="100" cy="100" r="70" fill="none" stroke="url(#gaugeGradient)" stroke-width="12" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440" transform="rotate(-90 100 100)" />
+                        
+                        <!-- THE POINTER (Layer 3 - Orbiting the outer ring) -->
+                        <!-- Located at radius 92 (Orbiting) -->
+                        <g id="gauge-needle-group">
+                            <!-- Arrow Head -->
+                            <path d="M 100 0 L 94 15 L 106 15 Z" fill="white" filter="url(#needleShadow)" />
+                            <!-- Rounder/Knob -->
+                            <circle cx="100" cy="15" r="6" fill="white" filter="url(#needleShadow)" />
+                            <!-- Inner Dot -->
+                            <circle cx="100" cy="15" r="2.5" fill="#2563eb" />
+                        </g>
+                    </svg>
+
+                    <!-- Center Content -->
+                    <div class="absolute inset-0 flex flex-col items-center justify-center z-10">
+                        <!-- Start/Stop Button -->
+                        <button id="start-btn" class="w-32 h-32 bg-white rounded-full shadow-[0_0_40px_rgba(255,255,255,0.3)] flex flex-col items-center justify-center group active:scale-95 transition-all duration-300 relative overflow-hidden">
+                            <span id="btn-label" class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-0.5 group-hover:text-blue-500 transition-colors z-10">START</span>
+                            
+                            <!-- Speed Display -->
+                            <div class="flex flex-col items-center z-10">
+                                <div class="flex items-baseline">
+                                    <span id="speed-value" class="text-3xl font-black text-gray-800">GO</span>
+                                    <span id="speed-unit" class="text-xs font-bold text-gray-400 ml-0.5 hidden">Mbps</span>
+                                </div>
+                                <!-- NEW: DATA RATE DISPLAY (MB/s or KB/s) -->
+                                <div id="data-rate-display" class="text-[10px] font-bold text-blue-500 mt-1 hidden opacity-0 transition-opacity">0 KB/s</div>
+                            </div>
+                            
+                            <!-- Peak Indicator (Tiny dot that appears at max) -->
+                             <div id="peak-indicator" class="absolute top-2 text-[8px] font-bold text-gray-300 hidden">MAX</div>
+                            
+                            <!-- Pulse Effect (Active when Reading) -->
+                            <div id="active-pulse" class="absolute inset-0 bg-blue-50 rounded-full opacity-0 transition-opacity duration-300"></div>
+                            <div id="active-ring" class="absolute inset-0 border-4 border-blue-400 rounded-full animate-ping opacity-0"></div>
+                        </button>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- OVERLAPPING CONTENT CARDS -->
+        <div class="px-6 -mt-8 relative z-20 pb-24 lg:px-10 max-w-7xl mx-auto w-full">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+                
+                <!-- Left Column: Status Cards -->
+                <div class="lg:col-span-8 space-y-4">
+                    
+                    <!-- Floating Grid Cards -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center text-center gap-2 hover:-translate-y-1 transition-transform duration-300">
+                            <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 mb-1">
+                                <i data-lucide="laptop" class="w-5 h-5"></i>
+                            </div>
+                            <span id="connected-val" class="text-xl font-bold text-gray-800 dark:text-white">0</span>
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Connected</span>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center text-center gap-2 hover:-translate-y-1 transition-transform duration-300">
+                            <div class="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 mb-1">
+                                <i data-lucide="wifi" class="w-5 h-5"></i>
+                            </div>
+                            <span id="signal-val" class="text-xl font-bold text-gray-800 dark:text-white">--</span>
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Signal</span>
+                        </div>
+                    </div>
+
+                    <!-- List Items -->
+                    <div class="bg-white dark:bg-gray-800 rounded-3xl p-2 shadow-sm border border-gray-100 dark:border-gray-700 mt-4">
+                        <!-- Item 1 -->
+                        <div class="p-4 flex items-center justify-between border-b border-gray-50 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-2xl transition cursor-pointer group">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-red-50 rounded-2xl flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform">
+                                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 dark:text-white text-sm">Security Alerts</h4>
+                                    <p id="security-text" class="text-xs text-gray-400 mt-0.5">Scanning ports...</p>
+                                </div>
+                            </div>
+                            <div id="security-badge" class="bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-sm">0</div>
+                        </div>
+
+                        <!-- Item 2 -->
+                        <div class="p-4 flex items-center justify-between border-b border-gray-50 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-2xl transition cursor-pointer group">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                                    <i data-lucide="database" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 dark:text-white text-sm">Data Usage</h4>
+                                    <div class="w-24 h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
+                                        <div id="data-usage-bar" class="w-[0%] h-full bg-blue-500 rounded-full transition-all duration-500"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="data-usage-val" class="block font-bold text-gray-800 dark:text-white text-sm">0%</span>
+                                <span id="data-usage-text" class="text-xs text-gray-400">Checking...</span>
+                            </div>
+                        </div>
+
+                        <!-- Item 3 -->
+                        <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 rounded-2xl transition">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-green-50 rounded-2xl flex items-center justify-center text-green-600">
+                                    <i data-lucide="users" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 dark:text-white text-sm">Parental Control</h4>
+                                    <p class="text-xs text-green-600 font-bold mt-0.5 uppercase">Active</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Toggle -->
+                            <div class="relative inline-block w-12 align-middle select-none">
+                                <input type="checkbox" name="toggle" id="parent-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-200 transition-all duration-300 ease-in-out left-0" checked/>
+                                <label for="parent-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-200 cursor-pointer transition-colors duration-300"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Analytics (Desktop) -->
+                <div class="lg:col-span-4 hidden lg:block">
+                    <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 h-full">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="font-bold text-gray-800 dark:text-white">History</h3>
+                            <button class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-lg">View All</button>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="flex items-center gap-4">
+                                <div class="w-1 bg-gray-200 h-10 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-xs font-bold text-gray-500">Today, 10:23 AM</span>
+                                        <span class="text-xs font-bold text-gray-800 dark:text-white">120 Mbps</span>
+                                    </div>
+                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
+                                        <div class="w-[80%] h-full bg-blue-500 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                             <div class="flex items-center gap-4">
+                                <div class="w-1 bg-gray-200 h-10 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-xs font-bold text-gray-500">Yesterday, 4:00 PM</span>
+                                        <span class="text-xs font-bold text-gray-800 dark:text-white">95 Mbps</span>
+                                    </div>
+                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
+                                        <div class="w-[60%] h-full bg-blue-300 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-8 pt-8 border-t border-gray-100 dark:border-gray-700">
+                             <div class="bg-blue-50 rounded-xl p-4 flex items-center gap-3">
+                                <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+                                <p class="text-xs text-blue-800 leading-relaxed font-medium">Your network performance is optimal for 4K streaming.</p>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed top-24 right-6 bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 z-50 transform translate-x-full transition-transform duration-300 flex items-center gap-4 max-w-sm">
+        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <i data-lucide="wifi" class="w-5 h-5"></i>
+        </div>
+        <div>
+            <h4 class="font-bold text-gray-800 dark:text-white text-sm">New Connection</h4>
+            <p id="toast-message" class="text-xs text-gray-500 dark:text-gray-400">Device connected...</p>
+        </div>
+        <button onclick="hideToast()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 ml-2">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center z-50">
+        <a href="index.html" class="flex flex-col items-center gap-1.5 text-blue-600">
+            <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Home</span>
+        </a>
+        <a href="devices.html" class="flex flex-col items-center gap-1.5 text-gray-400">
+            <i data-lucide="smartphone" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Devices</span>
+        </a>
+        <a href="map.html" class="flex flex-col items-center gap-1.5 text-gray-400">
+            <i data-lucide="globe" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Map</span>
+        </a>
+        <a href="settings.html" class="flex flex-col items-center gap-1.5 text-gray-400">
+            <i data-lucide="settings-2" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wide">Settings</span>
+        </a>
+    </nav>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Elements
+        const startBtn = document.getElementById('start-btn');
+        const speedValue = document.getElementById('speed-value');
+        const speedUnit = document.getElementById('speed-unit');
+        const btnLabel = document.getElementById('btn-label');
+        const gaugeArc = document.getElementById('gauge-arc');
+        const gaugeNeedle = document.getElementById('gauge-needle-group'); // Scanner/Pointer
+        // REMOVED: const dlVal, const ulVal references
+        const pingText = document.getElementById('ping-text');
+        const jitterVal = document.getElementById('jitter-val'); // NEW
+        const activePulse = document.getElementById('active-pulse');
+        const activeRing = document.getElementById('active-ring');
+        const networkLabel = document.getElementById('current-network');
+        const voiceIndicator = document.getElementById('voice-indicator');
+        const guidanceMsg = document.getElementById('guidance-message');
+        const langSelect = document.getElementById('language-select');
+        const dataRateDisplay = document.getElementById('data-rate-display'); // NEW Display
+        const peakIndicator = document.getElementById('peak-indicator');
+        const connectedVal = document.getElementById('connected-val');
+        const signalVal = document.getElementById('signal-val');
+        const securityBadge = document.getElementById('security-badge');
+        const securityText = document.getElementById('security-text');
+        const dataUsageBar = document.getElementById('data-usage-bar');
+        const dataUsageVal = document.getElementById('data-usage-val');
+        const dataUsageText = document.getElementById('data-usage-text');
+
+        // Notification Logic
+        const toast = document.getElementById('toast-notification');
+        const toastMsg = document.getElementById('toast-message');
+        let lastAlertTime = 0;
+
+        function showToast(msg) {
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-x-full');
+            setTimeout(hideToast, 5000);
+        }
+        function hideToast() {
+            toast.classList.add('translate-x-full');
+        }
+
+        let isReading = false;
+        let readInterval = null;
+        let lastVoiceTime = 0;
+        let voiceCooldown = 8000; // Speak every 8 seconds max
+        let pointerRotation = 0; // State for scanner
+        let maxSpeedReached = 0;
+
+        // --- TRANSLATION DICTIONARY ---
+        const translations = {
+            en: {
+                low: "Signal is weak. Please move forward.",
+                high: "Signal is strong. You can make a call now.",
+                start: "Starting network scan."
+            },
+            pidgin: {
+                low: "Network no too strong. Abeg move small front.",
+                high: "Signal don set. You fit make call now.",
+                start: "I wan check network now."
+            },
+            hausa: {
+                low: "Gaba kadan. Network ba kyau sosai.", // Move forward a little
+                high: "Siga tayi kyau. Zaka iya kira yanzu.", // Signal is good
+                start: "Fara binciken network."
+            },
+            yoruba: {
+                low: "Network ko da to. E sún síwájú díè.", // Move forward a little
+                high: "Network ti da. E le pe call bayi.", // You can make call
+                start: "Bere si ni wa network."
+            },
+            igbo: {
+                low: "Network adighi mma. Gaa n'ihu ntakiri.", // Move forward
+                high: "Network adigo mma. I nwere ike ịkpọ oku.", // Can make call
+                start: "A na-amalite inyocha network."
+            }
+        };
+
+        // --- VOICE LOGIC ---
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            window.speechSynthesis.speak(utterance);
+            guidanceMsg.innerText = `"${text}"`;
+            guidanceMsg.classList.remove('opacity-0');
+            setTimeout(() => {
+                 guidanceMsg.classList.add('opacity-0');
+            }, 4000);
+        }
+
+        function checkSignalAndSpeak(speed) {
+            const now = Date.now();
+            if (now - lastVoiceTime < voiceCooldown) return;
+            const lang = langSelect.value;
+            const msgs = translations[lang] || translations['en'];
+            if (speed < 100) { 
+                speak(msgs.low);
+                lastVoiceTime = now;
+            } else if (speed > 110) {
+                speak(msgs.high);
+                lastVoiceTime = now;
+                // NEW: Haptic Feedback on mobile for good signal
+                if (navigator.vibrate) {
+                    navigator.vibrate(200); 
+                }
+            }
+        }
+
+        // --- NEW START/STOP LOGIC (Continuous Reader) ---
+        startBtn.addEventListener('click', () => {
+            if (isReading) {
+                stopReading();
+            } else {
+                startReading();
+            }
+        });
+
+        // Helper to update Signal UI with colors
+        function updateSignalUI(status) {
+            if(!signalVal) return;
+            signalVal.innerText = status;
+            
+            // Reset base classes and add specific colors
+            signalVal.className = "text-xl font-bold"; // Reset to base
+            
+            if(status === 'Excellent' || status === 'Good') {
+                signalVal.classList.add('text-green-500');
+            } else if(status === 'Fair') {
+                signalVal.classList.add('text-yellow-500');
+            } else if(status === 'Weak') {
+                signalVal.classList.add('text-red-500');
+            } else {
+                signalVal.classList.add('text-gray-800', 'dark:text-white');
+            }
+        }
+
+        // Background Poller for Dashboard Stats (Runs when speed test is OFF)
+        setInterval(() => {
+            if (!isReading) {
+                fetch('http://localhost:5000/api/stats')
+                    .then(r => r.json())
+                    .then(data => {
+                        if(connectedVal) connectedVal.innerText = data.connected_devices;
+                        updateSignalUI(data.signal_quality);
+                        
+                        // Update Security Alerts
+                        if(securityBadge) securityBadge.innerText = data.security_alerts;
+                        if(securityText) securityText.innerText = data.security_alerts > 0 ? `${data.security_alerts} open ports found` : "System Secure";
+                        
+                        // Update Data Usage
+                        if(dataUsageBar) dataUsageBar.style.width = data.data_usage_percent + "%";
+                        if(dataUsageVal) dataUsageVal.innerText = data.data_usage_percent + "%";
+                        if(dataUsageText) dataUsageText.innerText = data.data_usage_gb + " GB Used";
+                        
+                        // Check for Alerts
+                        if (data.latest_alert && data.latest_alert.timestamp > lastAlertTime) {
+                            showToast(data.latest_alert.message);
+                            lastAlertTime = data.latest_alert.timestamp;
+                        }
+
+                    }).catch(() => {});
+            }
+        }, 2000);
+
+        function startReading() {
+            isReading = true;
+            maxSpeedReached = 0; // Reset peak
+
+            // CALL BACKEND: Start the traffic generator
+            fetch('http://localhost:5000/api/start', { method: 'POST' }).catch(e => console.error("Backend offline"));
+            
+            // Visual Updates for Active State
+            btnLabel.innerText = "STOP";
+            btnLabel.classList.add('text-red-500'); 
+            speedUnit.classList.remove('hidden');
+            dataRateDisplay.classList.remove('hidden'); // Show Data Rate
+            setTimeout(() => dataRateDisplay.classList.remove('opacity-0'), 100);
+            
+            activePulse.classList.remove('opacity-0');
+            activeRing.classList.remove('opacity-0');
+            
+            // Show Header Indicator (Flex display)
+            voiceIndicator.classList.remove('hidden');
+            voiceIndicator.classList.add('flex');
+            peakIndicator.classList.remove('hidden');
+            
+            // Initial Voice
+            const lang = langSelect.value;
+            const msgs = translations[lang] || translations['en'];
+            speak(msgs.start);
+            lastVoiceTime = Date.now();
+
+            // Start the infinite loop
+            readInterval = setInterval(() => {
+                // CALL BACKEND: Get real stats
+                fetch('http://localhost:5000/api/stats')
+                    .then(response => response.json())
+                    .then(data => {
+                        const realSpeed = data.speed_mbps;
+                        const realPing = data.ping_ms;
+                        
+                        // Update Dashboard Cards
+                        if(connectedVal) connectedVal.innerText = data.connected_devices;
+                        updateSignalUI(data.signal_quality);
+                        
+                        // Update Security Alerts
+                        if(securityBadge) securityBadge.innerText = data.security_alerts;
+                        if(securityText) securityText.innerText = data.security_alerts > 0 ? `${data.security_alerts} open ports found` : "System Secure";
+
+                        // Update Data Usage
+                        if(dataUsageBar) dataUsageBar.style.width = data.data_usage_percent + "%";
+                        if(dataUsageVal) dataUsageVal.innerText = data.data_usage_percent + "%";
+                        if(dataUsageText) dataUsageText.innerText = data.data_usage_gb + " GB Used";
+                        
+                        // Check for Alerts
+                        if (data.latest_alert && data.latest_alert.timestamp > lastAlertTime) {
+                            showToast(data.latest_alert.message);
+                            lastAlertTime = data.latest_alert.timestamp;
+                        }
+
+                        // Track Peak
+                        if(realSpeed > maxSpeedReached) {
+                            maxSpeedReached = realSpeed;
+                            peakIndicator.innerText = "MAX " + maxSpeedReached.toFixed(1);
+                        }
+
+                        // 1. Update Power Reader (Bar)
+                        updateReader(realSpeed);
+                        
+                        // 2. Update Scanner (Pointer)
+                        updateScanner(realSpeed);
+                        
+                        // NEW: Update Data Rate
+                        updateDataRate(realSpeed);
+                        
+                        // Update stats
+                        pingText.innerText = realPing + " ms";
+                        // jitterVal.innerText = "..."; // Optional: Calculate jitter if needed
+
+                        // Trigger Voice Guidance
+                        checkSignalAndSpeak(realSpeed);
+                    })
+                    .catch(err => console.log("Error fetching data:", err));
+
+            }, 250); // Poll every 250ms
+        }
+
+        function stopReading() {
+            isReading = false;
+            clearInterval(readInterval);
+
+            // CALL BACKEND: Stop the traffic generator
+            fetch('http://localhost:5000/api/stop', { method: 'POST' });
+            
+            // Visual Updates for Stopped State
+            btnLabel.innerText = "START";
+            btnLabel.classList.remove('text-red-500');
+            activePulse.classList.add('opacity-0');
+            activeRing.classList.add('opacity-0');
+            dataRateDisplay.classList.add('opacity-0');
+            
+            // Reset Gauge UI
+            speedValue.innerText = "GO";
+            speedUnit.classList.add('hidden');
+            gaugeArc.style.strokeDashoffset = 440; // Reset arc to empty
+            gaugeNeedle.style.transform = 'rotate(0deg)'; // Reset needle
+            
+            // Hide Header Indicator
+            voiceIndicator.classList.add('hidden');
+            voiceIndicator.classList.remove('flex');
+            
+            window.speechSynthesis.cancel();
+        }
+
+        // LAYER 1: The Reader (Speed Bar)
+        function updateReader(val) {
+            speedValue.innerText = val;
+            const maxSpeed = 150; 
+            const percentage = Math.min(val / maxSpeed, 1);
+            
+            // Arc Fill (Circumference 440)
+            const offset = 440 - (percentage * 440);
+            gaugeArc.style.strokeDashoffset = offset;
+        }
+
+        // LAYER 2: The Scanner (Pointer/Needle)
+        function updateScanner(speed) {
+            if (speed < 100) {
+                const scanMove = (Math.random() * 60) - 30; 
+                pointerRotation = pointerRotation + scanMove;
+                if(pointerRotation > 90) pointerRotation = 90;
+                if(pointerRotation < -90) pointerRotation = -90;
+            } else {
+                const jitter = (Math.random() * 10) - 5;
+                pointerRotation = jitter; 
+            }
+            gaugeNeedle.style.transform = `rotate(${pointerRotation}deg)`;
+        }
+
+        // NEW: Calculate Data Rate
+        function updateDataRate(mbps) {
+            // 1 Mbps = 0.125 MB/s
+            // 1 Mbps = 125 KB/s
+            const MBs = mbps * 0.125;
+            
+            if (MBs < 1) {
+                // Show in KB/s
+                const KBs = Math.floor(mbps * 125);
+                dataRateDisplay.innerText = `${KBs} KB/s`;
+            } else {
+                // Show in MB/s
+                dataRateDisplay.innerText = `${MBs.toFixed(1)} MB/s`;
+            }
+        }
+
+        // --- NETWORK SELECTOR LOGIC ---
+        window.selectNetwork = function(btn, networkName) {
+            document.querySelectorAll('.network-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            if(networkName === 'Wifi') {
+                networkLabel.innerText = "Home Wifi";
+            } else {
+                networkLabel.innerText = networkName + " 5G";
+            }
+            
+            if(isReading) {
+                // Simulate a blip
+                updateReader(0);
+                setTimeout(() => updateReader(50), 200);
+            }
+        }
+    </script>
+</body>
+</html>

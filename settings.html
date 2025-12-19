@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse - Settings</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        // Immediate Theme Check to prevent flash
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3b82f6;
+        }
+        
+        .transition-colors {
+            transition-property: background-color, border-color, color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 300ms;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+
+    <aside class="hidden lg:flex flex-col w-72 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-full p-6 z-20 transition-colors duration-300">
+        <div class="flex items-center gap-3 mb-10">
+            <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/20">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">NetPulse</h1>
+        </div>
+
+        <nav class="space-y-2">
+            <a href="index.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                Dashboard
+            </a>
+            <a href="devices.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                Devices
+            </a>
+            <a href="map.html" class="flex items-center gap-4 px-4 py-3 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 rounded-xl font-medium transition-colors">
+                <i data-lucide="globe" class="w-5 h-5"></i>
+                Network Map
+            </a>
+            <a href="#" class="flex items-center gap-4 px-4 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold transition-all shadow-sm">
+                <i data-lucide="settings-2" class="w-5 h-5"></i>
+                Settings
+            </a>
+        </nav>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full relative overflow-y-auto no-scrollbar">
+        
+        <header class="sticky top-0 z-50 bg-blue-600 dark:bg-blue-900 shadow-md transition-all duration-300">
+            <div class="flex justify-between items-center px-6 py-4 text-white">
+                <button class="lg:hidden p-2 -ml-2 hover:bg-white/10 rounded-full transition"><i data-lucide="menu" class="w-7 h-7"></i></button>
+                <h2 class="text-2xl font-bold text-white ml-2 lg:ml-0">Settings</h2>
+                <div class="w-10"></div> </div>
+        </header>
+
+        <div class="bg-blue-600 dark:bg-blue-900 pb-12 shadow-xl z-10 -mt-1 relative transition-colors duration-300">
+            <div class="px-6 flex items-center gap-4 mt-2">
+                <div class="w-20 h-20 rounded-full border-4 border-white/30 overflow-hidden shadow-lg bg-white">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" alt="User" class="w-full h-full">
+                </div>
+                <div class="text-white">
+                    <h2 class="text-2xl font-bold">Network Admin</h2>
+                    <p class="text-blue-200 text-sm flex items-center gap-1">
+                        <i data-lucide="shield-check" class="w-3 h-3"></i> Administrator
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 lg:px-10 -mt-8 relative z-20 pb-24 flex-1">
+            <div class="grid gap-6 max-w-4xl mx-auto">
+                
+                <div class="bg-white dark:bg-gray-800 rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 transition-colors duration-300">
+                    <h3 class="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="palette" class="w-5 h-5 text-blue-500"></i> Appearance
+                    </h3>
+                    
+                    <div class="flex items-center justify-between py-2">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">Dark Mode</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-500">Switch between light and dark themes</p>
+                        </div>
+                        <div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" id="theme-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-600 transition-all duration-300 ease-in-out left-0"/>
+                            <label for="theme-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer transition-colors duration-300"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 transition-colors duration-300">
+                    <h3 class="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="wifi" class="w-5 h-5 text-blue-500"></i> Network Configuration
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-gray-50 dark:border-gray-700 pb-3">
+                            <div>
+                                <p class="text-xs text-gray-400 uppercase tracking-wide font-bold">Network Name (SSID)</p>
+                                <p id="ssid-display" class="text-gray-800 dark:text-white font-medium mt-0.5 text-lg">Loading...</p>
+                            </div>
+                            <button onclick="changeSSID()" class="text-blue-500 hover:text-blue-700 text-xs font-bold uppercase border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-lg transition">Change</button>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-gray-400 uppercase tracking-wide font-bold">Wifi Password</p>
+                                <div class="flex items-center gap-3 mt-0.5">
+                                    <p id="wifi-pass" class="text-gray-800 dark:text-white font-medium font-mono tracking-widest text-lg">••••••••••</p>
+                                    <button onclick="togglePasswordReveal()" class="text-gray-400 hover:text-blue-500 transition">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="resetPassword()" class="text-red-500 hover:text-red-700 text-xs font-bold uppercase border border-red-100 dark:border-red-900 px-3 py-1.5 rounded-lg transition">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 transition-colors duration-300">
+                    <h3 class="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-5 h-5 text-blue-500"></i> Preferences
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">Push Notifications</p>
+                                <p class="text-xs text-gray-400">Alerts for new devices & security</p>
+                            </div>
+                            <div class="relative inline-block w-12 align-middle select-none">
+                                <input type="checkbox" id="toggle-notify" onchange="updatePreference('notifications', this.checked)" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 transition-all duration-300 ease-in-out left-0"/>
+                                <label for="toggle-notify" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300"></label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">Haptic Feedback</p>
+                                <p class="text-xs text-gray-400">Vibrate on strong signal detection</p>
+                            </div>
+                            <div class="relative inline-block w-12 align-middle select-none">
+                                <input type="checkbox" id="toggle-haptic" onchange="updatePreference('haptic', this.checked)" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 transition-all duration-300 ease-in-out left-0"/>
+                                <label for="toggle-haptic" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-6">
+                    <p class="text-xs text-gray-400">NetPulse v1.0.0 Connected</p>
+                    <button class="text-xs text-red-400 font-bold mt-2 uppercase hover:text-red-500 transition">Log Out</button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center z-50 transition-colors duration-300">
+        <a href="index.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase">Home</span>
+        </a>
+        <a href="devices.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="smartphone" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase">Devices</span>
+        </a>
+        <a href="map.html" class="flex flex-col items-center gap-1.5 text-gray-400 hover:text-blue-600">
+            <i data-lucide="globe" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase">Map</span>
+        </a>
+        <a href="#" class="flex flex-col items-center gap-1.5 text-blue-600">
+            <i data-lucide="settings-2" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold uppercase">Settings</span>
+        </a>
+    </nav>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // 1. THEME LOGIC
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        // Set initial state based on storage
+        if (localStorage.getItem('theme') === 'dark') {
+            themeToggle.checked = true;
+        }
+
+        themeToggle.addEventListener('change', () => {
+            if (themeToggle.checked) {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // 2. FETCH SETTINGS FROM BACKEND
+        let realPassword = ""; // Store locally for reveal
+
+        function loadSettings() {
+            fetch('/api/settings')
+                .then(r => r.json())
+                .then(data => {
+                    // Update SSID
+                    if(data.ssid) document.getElementById('ssid-display').innerText = data.ssid;
+                    
+                    // Store Password
+                    if(data.password) realPassword = data.password;
+                    
+                    // Update Toggles
+                    if(data.notifications !== undefined) {
+                        document.getElementById('toggle-notify').checked = data.notifications;
+                    }
+                    if(data.haptic !== undefined) {
+                        document.getElementById('toggle-haptic').checked = data.haptic;
+                    }
+                })
+                .catch(err => console.error("Failed to load settings:", err));
+        }
+
+        // 3. CHANGE SSID LOGIC
+        function changeSSID() {
+            const current = document.getElementById('ssid-display').innerText;
+            const newSSID = prompt("Enter new Network Name (SSID):", current);
+            
+            if (newSSID && newSSID !== current) {
+                // Optimistic UI update
+                document.getElementById('ssid-display').innerText = newSSID;
+                
+                // Send to backend
+                fetch('/api/settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ ssid: newSSID })
+                }).then(() => console.log("SSID Saved"));
+            }
+        }
+
+        // 4. RESET PASSWORD LOGIC
+        function resetPassword() {
+            const confirmReset = confirm("Are you sure you want to reset the WiFi password to default?");
+            if (confirmReset) {
+                const defaultPass = "NetPulseDefault123";
+                realPassword = defaultPass;
+                alert("Password reset to: " + defaultPass);
+                
+                fetch('/api/settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ password: defaultPass })
+                });
+            }
+        }
+
+        // 5. PASSWORD REVEAL TOGGLE
+        function togglePasswordReveal() {
+            const passEl = document.getElementById('wifi-pass');
+            if (passEl.innerText.includes("•")) {
+                passEl.innerText = realPassword || "Unknown";
+                passEl.classList.remove('tracking-widest');
+            } else {
+                passEl.innerText = "••••••••••";
+                passEl.classList.add('tracking-widest');
+            }
+        }
+
+        // 6. TOGGLE PREFERENCE UPDATE
+        function updatePreference(key, value) {
+            const payload = {};
+            payload[key] = value;
+            
+            fetch('/api/settings', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            }).then(() => console.log(`${key} updated to ${value}`));
+        }
+
+        // Initial Load
+        loadSettings();
+
+    </script>
+</body>
+</html>
